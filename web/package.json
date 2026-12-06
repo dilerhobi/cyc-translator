@@ -1,0 +1,11 @@
+{
+  "name": "cyc-translator-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.js",
+    "deploy": "npm test && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}

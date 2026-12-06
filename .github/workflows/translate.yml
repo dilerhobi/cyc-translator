@@ -1,6 +1,7 @@
 name: translate
 # Girdiler yalnız iş kimliği ve kip: repo public olduğu için run sayfasında herkese görünür.
 # URL, dosya adı ve içerik R2'deki jobs/<id>/job.json içindedir; ayrıntılı log R2'ye yazılır.
+run-name: ${{ inputs.job_id }} ${{ inputs.mode }}
 on:
   workflow_dispatch:
     inputs:

@@ -37,6 +37,10 @@ def make_s3():
                         region_name="auto", config=conf)
 
 
+class UserError(Exception):
+    """Mesajı kalıp içeriği taşımayan, kullanıcıya olduğu gibi gösterilebilen hata."""
+
+
 class Store:
     """R2 üzerinde küçük sarmalayıcı (testte sahtesi verilebilir)."""
     def __init__(self, s3, bucket=BUCKET):
@@ -127,6 +131,7 @@ class Progress:
         except Exception:      # noqa — ilerleme bildirimi işi düşürmesin
             pass
         notify(body)
+        self.flush_log()
 
     def flush_log(self):
         try:
@@ -197,11 +202,12 @@ def run_job(store, job_id, mode="translate", work=None, progress=None):
     if mode == "rebuild":
         download_prefix(store, f"jobs/{job_id}/out/", out)
         edit_key = f"jobs/{job_id}/edit/ceviri_ham.md"
-        body = store.get(edit_key).decode("utf-8") if store.exists(edit_key) else None
+        from .translate import fix_marker_headings
+        body = fix_marker_headings(store.get(edit_key).decode("utf-8")) if store.exists(edit_key) else None
         prog.stage = 5
         prog.set(30)
         issues = rebuild(out, cfg, body=body)
-        res = {"issues_n": len(issues)}
+        res = {}
     else:
         download_prefix(store, f"jobs/{job_id}/out/.cache/", out / ".cache")     # yeniden deneme: önbellekten devam
         url, pdf = None, None
@@ -210,16 +216,23 @@ def run_job(store, job_id, mode="translate", work=None, progress=None):
         else:
             pdf = work / f"{title}.pdf"
             pdf.write_bytes(store.get(f"jobs/{job_id}/in.pdf"))
+            import pymupdf
+            n, limit = len(pymupdf.open(pdf)), cfg.get("web", {}).get("max_pages", 40)
+            if n > limit:
+                raise UserError(f"PDF {n} sayfa; en çok {limit} sayfaya izin var.")
         r = run_pdf(pdf, out, cfg, log=prog.log, url=url)
         u = r["usage"]
-        res = {"issues_n": len(r["issues"]), "craft": r["craft"], "model": r["model"], "provider": r["provider"],
+        issues = r["issues"]
+        res = {"craft": r["craft"], "model": r["model"], "provider": r["provider"],
                "pages": r["pages"], "title": r.get("title"),
                "usage": {k: u.get(k) for k in ("calls", "prompt_tokens", "completion_tokens", "cost", "cost_known")}}
     n = upload_out(store, job_id, out)
-    res.update({"status": "done", "files": n, "seconds": round(time.time() - t0)})
+    res.update({"status": "done", "files": n, "seconds": round(time.time() - t0),
+                "n_err": sum(1 for i in issues if i[0] == "HATA"), "n_warn": sum(1 for i in issues if i[0] == "UYARI")})
     store.put(f"jobs/{job_id}/result.json", json.dumps(res, ensure_ascii=False), "application/json")
     prog.stage = 5
     prog.set(100, final=True)
+    notify({"job": job_id, "t": int(time.time()), "done": True, "result": res})
     return res
 
 
@@ -237,15 +250,16 @@ def main(argv):
         code = 0
     except Exception as e:     # noqa — ayrıntı yalnız R2 log'una
         prog.lines.append(traceback.format_exc())
+        msg = str(e) if isinstance(e, UserError) else f"Beklenmeyen hata ({type(e).__name__}); ayrıntı günlükte."
         print(f"HATA: {type(e).__name__}")
         try:
             out_dir = next(iter(Path(tempfile.gettempdir()).glob("cyc-*/*/out")), None)
             if out_dir:
                 upload_out(store, job_id, out_dir)          # kısmi önbellek: yeniden deneme devam edebilsin
-            store.put(f"jobs/{job_id}/result.json", json.dumps({"status": "failed", "error": type(e).__name__}), "application/json")
+            store.put(f"jobs/{job_id}/result.json", json.dumps({"status": "failed", "error": msg}, ensure_ascii=False), "application/json")
         except Exception:  # noqa
             pass
-        notify({"job": job_id, "stage": prog.stage, "label": "hata", "pct": prog.pct, "failed": True})
+        notify({"job": job_id, "t": int(time.time()), "failed": True, "error": msg})
         code = 1
     prog.flush_log()
     return code
