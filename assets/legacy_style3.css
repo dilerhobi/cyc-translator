@@ -1,0 +1,10 @@
+@page{size:A4;margin:18mm 16mm}
+body{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10pt;line-height:1.35;color:#222}
+h1{font-size:20pt;margin:0 0 2mm}h2{font-size:14pt;margin:8mm 0 2mm;border-bottom:1px solid #999;padding-bottom:1mm;break-after:avoid}
+table{border-collapse:collapse;width:100%;margin:3mm 0;font-size:9.5pt}
+th,td{border:1px solid #bbb;padding:0.9mm 2.5mm;text-align:left;vertical-align:middle}
+th{background:#eee} td:first-child{font-weight:bold;white-space:nowrap} tr{break-inside:avoid}
+img{vertical-align:middle}
+.newpage{break-after:page} td img{display:block;margin:0 auto}
+td{line-height:1.2}
+table{table-layout:fixed} table th:first-child{width:16%} table th:nth-child(2){width:84%} td:first-child{white-space:normal}

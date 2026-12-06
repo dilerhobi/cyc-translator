@@ -1,0 +1,79 @@
+# Kalıp çeviri hattı ayarları
+provider: fal_openrouter      # fal_openrouter | claude_cli | anthropic | openai_compat | fal | mock
+
+providers:
+  claude_cli:                  # kurulu `claude` komutunu kullanır (API anahtarı gerekmez)
+    model: sonnet
+    timeout: 900
+  anthropic:                   # pip install anthropic ; ANTHROPIC_API_KEY
+    model: claude-sonnet-5-5
+    max_tokens: 16000
+    api_key_env: ANTHROPIC_API_KEY
+  openai_compat:               # OpenAI uyumlu her uç nokta: Gemini, OpenRouter, yerel sunucu...
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    model: gemini-2.5-pro
+    api_key_env: GEMINI_API_KEY
+    max_tokens: 16000
+    timeout: 600
+  fal_openrouter:              # fal.ai üzerinden OpenRouter router (OpenAI uyumlu, görsel destekli)
+    base_url: https://fal.run/openrouter/router/openai/v1
+    model: "meta-llama/llama-4-maverick"   # iş 1: büyük çeviri (bu model reasoning yapmaz; ayar yok sayılır)
+    api_key_env: FAL_KEY
+    auth_scheme: Key           # fal: "Authorization: Key <FAL_KEY>"
+    max_tokens: 32000          # düşünen modellerde reasoning tokenları da bu sınıra dahildir
+    timeout: 600
+    price_in: 0.07             # $/1M token; yalnızca yanıtta maliyet yoksa tahmin için (deepseek-flash-latest)
+    price_out: 0.50
+    extra:
+      reasoning: {enabled: true}    # düşünme AÇIK. Kapatmak (süre/maliyet için): enabled: false. Not: effort: low tokenları azaltmadı
+    max_cost: 0.60             # $; bir çalıştırmada bu tutar aşılırsa durur
+  fal:                         # pip install fal-client ; FAL_KEY
+    endpoint: fal-ai/any-llm
+    model: google/gemini-2.5-pro
+    api_key_env: FAL_KEY
+  mock: {}                     # LLM'siz duman testi
+
+craft: auto                    # auto | knit | crochet
+chunk_chars: 4500              # bir LLM isteğinde çevrilecek yaklaşık metin boyu
+context_chars: 700             # önceki parçadan bağlam olarak taşınan metin
+fewshot: true
+repair_attempts: 1             # parçada sayı farkı varsa LLM'e düzeltme turu (0 = kapalı)
+render_dpi: 150                # PDF'ten kırpılan görsellerin çözünürlüğü
+min_image_pt: 40               # bundan küçük görseller (ikon, logo) atlanır
+append_abbreviations: false    # kapalı: kısaltmalar metinde cümleye açılır, ayrı tablo sayfa israfıdır (true = kalıbın kısaltma tablosu eklenir)
+image_text: diagrams           # diagrams | all | off — çizim/kroki/şemalardaki yazıları görsel destekli LLM ile Türkçeleştirip altına tablo koyar
+scan:                          # metin katmanı olmayan (taranmış/ekran görüntüsü) sayfalar: fotoğrafı biz kırparız, yazıyı görsel destekli model okur
+  enabled: true
+  model: "meta-llama/llama-4-maverick"    # okuyucu (sayfa 3 kat büyütülerek verilir)
+  verify_model: "anthropic/claude-haiku-5.5"   # okunan metni görselle karşılaştırır; bulgular rapora UYARI olur
+  verify: true
+  scale: 3
+  max_cost: 0.30               # $; okuyucu ve doğrulayıcı için ayrı ayrı sınır (sayfa sayısı sınırı yok; web'de yükleme sınırı 40 MB)
+drop_boilerplate: true         # e-posta, web, telefon, sosyal medya, QR gibi içeriksiz iletişim blokları atılır
+translation_note: >-
+  Bu, kalıbın kişisel kullanım için yapılmış Türkçe çevirisidir. Talimatlardaki
+  kısaltmalar cümleye açılmıştır (ilk geçişte parantez içinde kısaltması yazılır).
+  \* işaretinden sonraki adımlar belirtilen yere kadar tekrarlanır; iki \* arasındakiler
+  belirtilen sayıda tekrarlanır; [ ] ve ( ) içindekiler belirtilen sayıda tekrarlanır.
+  Ölçüler cm'ye çevrilmiş, en yakın tam sayıya yuvarlanmıştır.
+
+unread_note: Sarı zeminle işaretli kısaltmalar anlaşılamadığı için çevrilememiştir.   # yalnızca metinde {{?X}} işareti varsa eklenir
+
+translate_model:               # boşsa ana model; doluysa YALNIZCA parça çevirisi (ve satır düzeltmesi) bu modelle yapılır
+  model: ""                     # boşsa ana model
+  extra: {reasoning: {enabled: true}}
+
+resolve:                       # çeviri sonrası kalan UYARI/HATA bulgularını ikinci model çözer (bulgu yoksa hiç çağrılmaz)
+  enabled: true
+  provider: fal_openrouter
+  model: anthropic/claude-haiku-5.5      # iş 2: kontrol + çıplak kısaltma satır düzeltmesi
+  extra: {reasoning: {enabled: true}, temperature: 0}
+  rounds: 2
+  max_cost: 0.15               # $; bir çalıştırmada bu tutar aşılırsa durur
+
+web:                           # web servisi (webapp/)
+  port: 5678
+  max_upload_mb: 40
+  max_pages: 40                # bundan uzun PDF'ler reddedilir (maliyet koruması)
+  retention_enabled: false     # true olursa bitmiş işler retention_days sonra otomatik silinir (şimdilik KAPALI)
+  retention_days: 7

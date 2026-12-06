@@ -1,0 +1,32 @@
+# gizli / yerel
+.env
+.mcp.json
+.claude/
+.accoe/
+.wrangler/
+.dev.vars
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# çıktı ve veri
+out/
+data/
+trash/
+*.pdf
+
+# özel içerik: R2'de (private/) tutulur, repoda OLMAZ
+domain/*
+!domain/en_words.txt
+prompts/
+examples/
+tests/
+tasks/
+tools/
+ceviriler/
+
+# eski ev sunucusu servisi (kesimde silinecek)
+webapp/
+deploy/

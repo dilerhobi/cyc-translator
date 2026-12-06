@@ -1,0 +1,15 @@
+pymupdf
+pyyaml
+pillow
+numpy
+weasyprint  # sunucuda gerekir (PDF üretimi); macOS’ta brew kurulumu da olur
+certifi
+trafilatura  # web sayfası girişi (ana içerik çıkarımı)
+# web servisi:
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
+# isteğe bağlı sağlayıcılar:
+# anthropic
+# fal-client
