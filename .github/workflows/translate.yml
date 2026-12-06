@@ -1,0 +1,40 @@
+name: translate
+# Girdiler yalnız iş kimliği ve kip: repo public olduğu için run sayfasında herkese görünür.
+# URL, dosya adı ve içerik R2'deki jobs/<id>/job.json içindedir; ayrıntılı log R2'ye yazılır.
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "İş kimliği"
+        required: true
+      mode:
+        description: "translate | rebuild"
+        default: "translate"
+      provider:
+        description: "Boş = config.yaml; test için: mock"
+        default: ""
+concurrency:
+  group: job-${{ inputs.job_id }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/dilerhobi/cyc-translator-runner:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Çalıştır
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
+          CYC_API_URL: ${{ vars.CYC_API_URL }}
+          CYC_PROVIDER: ${{ inputs.provider }}
+          JOB_ID: ${{ inputs.job_id }}
+          MODE: ${{ inputs.mode }}
+        run: python -m pipeline.cloud_run "$JOB_ID" "$MODE"

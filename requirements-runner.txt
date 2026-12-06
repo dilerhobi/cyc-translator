@@ -1,0 +1,8 @@
+pymupdf==2.0
+PyYAML==6.0.3
+pillow==13.0.0
+numpy==2.5.4
+weasyprint==70.0
+certifi==2026.10.19
+trafilatura==2.4.0
+boto3
