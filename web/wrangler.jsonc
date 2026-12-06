@@ -8,6 +8,7 @@
   // Kendi cron tetikleyicimiz YOK (Free planda hesap başına 5 sınırı): zamanlı işler cron-hub üzerinden, src/cron.js'deki Cron giriş noktasıyla çalışır.
   "d1_databases": [{ "binding": "DB", "database_name": "cyc-translator", "database_id": "042bfa10-f276-43f2-8e57-c90821824f7f", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "cyc-translator" }],
+  "routes": [{ "pattern": "test-book.dilerhobi.com", "custom_domain": true }],
   "vars": {
     "GH_REPO": "dilerhobi/cyc-translator",
     "GH_WORKFLOW": "translate.yml",
