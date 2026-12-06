@@ -10,7 +10,7 @@
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "cyc-translator" }],
   "workers_dev": true,
   "routes": [
-    { "pattern": "test-book.dilerhobi.com", "custom_domain": true }
+    { "pattern": "book.dilerhobi.com", "custom_domain": true }
   ],
   "vars": {
     "GH_REPO": "dilerhobi/cyc-translator",
