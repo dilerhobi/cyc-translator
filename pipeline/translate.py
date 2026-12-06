@@ -42,7 +42,7 @@ def number_diff(src, body):
     e = [k for k, v in extra.items() if float(k) >= 11]
     return m, e
 
-def _ask(llm, system, user, ch, log, i, n, cache_dir, attempts=3):
+def _ask(llm, system, user, ch, log, i, n, cache_dir, attempts=4):
     key = hashlib.sha1((llm.fingerprint + system + user).encode()).hexdigest()
     cf = Path(cache_dir) / f"{key}.txt"
     if cf.exists():
@@ -61,7 +61,8 @@ def _ask(llm, system, user, ch, log, i, n, cache_dir, attempts=3):
         except Exception as e:  # noqa
             log(f"  parça {i}: deneme {attempt+1} başarısız: {e}")
             raw = None
-            time.sleep(2)
+            if attempt < attempts - 1:
+                time.sleep(5 * 3 ** attempt)   # 5, 15, 45 sn: sağlayıcı geçici 5xx verirse biraz beklenir
     if raw is None:
         raise RuntimeError(f"parça {i} çevrilemedi")
     cf.write_text(raw, encoding="utf-8")
