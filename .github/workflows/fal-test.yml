@@ -1,0 +1,20 @@
+name: fal-test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    env:
+      FAL_KEY: ${{ secrets.FAL_KEY }}
+    steps:
+      - run: |
+          echo "runner ip: $(curl -s https://api.ipify.org)"
+          for m in meta-llama/llama-4-maverick anthropic/claude-haiku-5.5; do
+            for i in 1 2 3; do
+              code=$(curl -s -o /tmp/o -w '%{http_code}' -X POST https://fal.run/openrouter/router/openai/v1/chat/completions \
+                -H "Authorization: Key $FAL_KEY" -H 'Content-Type: application/json' \
+                -d "{\"model\":\"$m\",\"max_tokens\":20,\"messages\":[{\"role\":\"user\",\"content\":\"Say hi\"}]}")
+              echo "$m try$i -> $code"
+            done
+          done
