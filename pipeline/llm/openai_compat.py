@@ -1,4 +1,4 @@
-import os, json, ssl, urllib.request, urllib.error
+import os, json, ssl, time, urllib.request, urllib.error
 from .base import LLM
 
 class OpenAICompat(LLM):
@@ -41,11 +41,15 @@ class OpenAICompat(LLM):
             ctx = ssl.create_default_context(cafile=certifi.where())
         except ImportError:
             ctx = ssl.create_default_context()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout, context=ctx) as r:
-                data = json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            raise RuntimeError(f"HTTP {e.code}: {e.read()[:400].decode('utf-8', 'replace')}")
+        for wait in (5, 15, 45, None):      # sağlayıcının geçici 429/5xx hatalarında artan beklemeyle yeniden dene
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout, context=ctx) as r:
+                    data = json.loads(r.read())
+                break
+            except urllib.error.HTTPError as e:
+                if wait is None or e.code not in (429, 500, 502, 503, 504):
+                    raise RuntimeError(f"HTTP {e.code}: {e.read()[:400].decode('utf-8', 'replace')}")
+                time.sleep(wait)
         u = data.get("usage") or {}
         cost = u.get("cost")
         if cost is None and self.price_in is not None:
