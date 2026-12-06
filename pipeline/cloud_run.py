@@ -149,7 +149,7 @@ def notify(body):
     raw = json.dumps(body).encode()
     sig = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
     req = urllib.request.Request(url.rstrip("/") + "/api/callback", data=raw, method="POST",
-                                 headers={"Content-Type": "application/json", "X-Signature": sig})
+                                 headers={"Content-Type": "application/json", "X-Signature": sig, "User-Agent": "cyc-translator-runner"})   # Cloudflare, Python-urllib UA'sını 403 ile keser
     try:
         urllib.request.urlopen(req, timeout=10).read()
     except Exception:          # noqa
