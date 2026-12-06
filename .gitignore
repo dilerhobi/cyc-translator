@@ -30,3 +30,6 @@ ceviriler/
 # eski ev sunucusu servisi (kesimde silinecek)
 webapp/
 deploy/
+
+# özel yedek git dizini
+.git-private/
