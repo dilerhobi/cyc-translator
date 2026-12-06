@@ -9,7 +9,13 @@ export async function dispatch(env, id, mode) {
   const r = await fetch(`${base(env)}/dispatches`, {
     method: "POST", headers: headers(env), body: JSON.stringify({ ref: env.GH_REF, inputs: { job_id: id, mode } }),
   });
-  if (r.status !== 204) throw new Error(`GitHub ${r.status}`);
+  if (r.status !== 204) {
+    let msg = "";
+    try { const t = await r.text(); try { msg = JSON.parse(t).message || t; } catch { msg = t; } } catch { /* gövde yok */ }
+    msg = msg.replace(/\s+/g, " ");
+    const need = r.headers.get("x-accepted-github-permissions");
+    throw new Error(`GitHub ${r.status}${msg ? ": " + msg.slice(0, 120) : ""}${need ? ` [gerekli izin: ${need}]` : ""}`);
+  }
 }
 
 /** Son çalışmalar; run-name "<job_id> <mode>" olduğundan ilk sözcük iş kimliğidir. */
